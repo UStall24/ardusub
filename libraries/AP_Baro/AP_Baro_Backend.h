@@ -27,6 +27,10 @@ public:
     virtual void handle_external(const AP_ExternalAHRS::baro_data_message_t &pkt) {}
 #endif
 
+#if AP_SCRIPTING_ENABLED
+    virtual bool handle_external_water(float pressure_pa, float temperature_c) { return false; }
+#endif
+
     /*
       device driver IDs. These are used to fill in the devtype field
       of the device ID, which shows up as BARO_DEVID* parameters to
@@ -64,6 +68,9 @@ protected:
     AP_Baro &_frontend;
 
     void _copy_to_frontend(uint8_t instance, float pressure, float temperature);
+#if AP_SCRIPTING_ENABLED
+    void _set_calibrated_if_needed(uint8_t instance, float pressure);
+#endif
 
     // semaphore for access to shared frontend data
     HAL_Semaphore _sem;

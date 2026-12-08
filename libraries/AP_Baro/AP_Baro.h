@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AP_Baro_config.h"
+#include <AP_Scripting/AP_Scripting_config.h>
 
 #include <AP_HAL/AP_HAL.h>
 #include <AP_Param/AP_Param.h>
@@ -220,6 +221,9 @@ public:
 #if AP_BARO_EXTERNALAHRS_ENABLED
     void handle_external(const AP_ExternalAHRS::baro_data_message_t &pkt);
 #endif
+#if AP_SCRIPTING_ENABLED
+    bool handle_external_water(float pressure_pa, float temperature_c);
+#endif
 
     enum Options : uint16_t {
         TreatMS5611AsMS5607     = (1U << 0U),
@@ -268,6 +272,7 @@ private:
         PROBE_MSP   =(1<<12),
         PROBE_BMP581=(1<<13),
         PROBE_AUAV  =(1<<14),
+        PROBE_SCRIPTING=(1<<15),
     };
     
 #if HAL_BARO_WIND_COMP_ENABLED

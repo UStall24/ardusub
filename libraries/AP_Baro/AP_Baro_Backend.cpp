@@ -78,6 +78,19 @@ void AP_Baro_Backend::_copy_to_frontend(uint8_t instance, float pressure, float 
     _frontend.sensors[instance].last_update_ms = now;
 }
 
+#if AP_SCRIPTING_ENABLED
+void AP_Baro_Backend::_set_calibrated_if_needed(uint8_t instance, float pressure)
+{
+    if (instance >= _frontend._num_sensors) {
+        return;
+    }
+    if (!_frontend.sensors[instance].calibrated && is_positive(pressure) && !isnan(pressure) && !isinf(pressure)) {
+        _frontend.sensors[instance].ground_pressure.set(pressure);
+        _frontend.sensors[instance].calibrated = true;
+    }
+}
+#endif
+
 static constexpr float FILTER_KOEF = 0.1f;
 
 /* Check that the baro value is valid by using a mean filter. If the

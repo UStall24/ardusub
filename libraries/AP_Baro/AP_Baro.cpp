@@ -45,6 +45,7 @@
 #include "AP_Baro_Dummy.h"
 #include "AP_Baro_DroneCAN.h"
 #include "AP_Baro_MSP.h"
+#include "AP_Baro_Scripting.h"
 #include "AP_Baro_ExternalAHRS.h"
 #include "AP_Baro_ICP101XX.h"
 #include "AP_Baro_ICP201XX.h"
@@ -182,7 +183,7 @@ const AP_Param::GroupInfo AP_Baro::var_info[] = {
     // @Param: _PROBE_EXT
     // @DisplayName: External barometers to probe
     // @Description: This sets which types of external i2c barometer to look for. It is a bitmask of barometer types. The I2C buses to probe is based on BARO_EXT_BUS. If BARO_EXT_BUS is -1 then it will probe all external buses, otherwise it will probe just the bus number given in BARO_EXT_BUS.
-    // @Bitmask: 0:BMP085,1:BMP280,2:MS5611,3:MS5607,4:MS5637,5:FBM320,6:DPS280,7:LPS25H,8:Keller,9:MS5837,10:BMP388,11:SPL06,12:MSP,13:BMP581,14:AUAV
+    // @Bitmask: 0:BMP085,1:BMP280,2:MS5611,3:MS5607,4:MS5637,5:FBM320,6:DPS280,7:LPS25H,8:Keller,9:MS5837,10:BMP388,11:SPL06,12:MSP,13:BMP581,14:AUAV,15:Scripting
     // @User: Advanced
     AP_GROUPINFO("_PROBE_EXT", 14, AP_Baro, _baro_probe_ext, HAL_BARO_PROBE_EXT_DEFAULT),
 #endif
@@ -744,6 +745,13 @@ void AP_Baro::init(void)
     }
 #endif
 
+#if AP_SCRIPTING_ENABLED && AP_BARO_PROBE_EXT_PARAMETER_ENABLED
+    if (_baro_probe_ext.get() & PROBE_SCRIPTING) {
+        _add_backend(NEW_NOTHROW AP_Baro_Scripting(*this));
+        RETURN_IF_NO_SPACE;
+    }
+#endif
+
 #if !defined(HAL_BARO_ALLOW_INIT_NO_BARO) // most boards requires external baro
 #if AP_SIM_BARO_ENABLED
     if (sitl->baro_count == 0) {
@@ -1114,6 +1122,19 @@ void AP_Baro::handle_external(const AP_ExternalAHRS::baro_data_message_t &pkt)
     }
 }
 #endif  // AP_BARO_EXTERNALAHRS_ENABLED
+
+#if AP_SCRIPTING_ENABLED
+bool AP_Baro::handle_external_water(float pressure_pa, float temperature_c)
+{
+    bool handled = false;
+    for (uint8_t i=0; i<_num_drivers; i++) {
+        if (drivers[i] != nullptr && drivers[i]->handle_external_water(pressure_pa, temperature_c)) {
+            handled = true;
+        }
+    }
+    return handled;
+}
+#endif  // AP_SCRIPTING_ENABLED
 
 // returns false if we fail arming checks, in which case the buffer will be populated with a failure message
 bool AP_Baro::arming_checks(size_t buflen, char *buffer) const

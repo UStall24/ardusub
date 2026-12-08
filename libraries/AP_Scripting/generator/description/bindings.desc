@@ -467,6 +467,7 @@ singleton AP_Baro method get_external_temperature float
 singleton AP_Baro method get_altitude float
 singleton AP_Baro method healthy boolean uint8_t'skip_check
 singleton AP_Baro method get_altitude_difference float float'skip_check float'skip_check
+singleton AP_Baro method handle_external_water boolean float 0 300000 float -40 85
 
 include AP_OpticalFlow/AP_OpticalFlow.h
 singleton AP_OpticalFlow depends AP_OPTICALFLOW_ENABLED
